@@ -150,21 +150,15 @@ apply（TDD）-> 测试证据 -> 文档同步 -> 用户审核 -> archive
 
 ## 12. GAV 与发布状态
 
-当前真实可用坐标仍为：
-
-```text
-co.elastic.clients:elasticsearch-java:7.17.29
-```
-
-已确认但尚未实施或发布的 NES 目标为：
+当前真实可用开发坐标为：
 
 ```text
 cn.bjca.footstone.blasticsearch.client:
 bjca-footstone-blasticsearch-java:
-7.17.29-nes.patch.1
+7.17.29-nes.patch.1-SNAPSHOT
 ```
 
-开发版本必须使用 `-SNAPSHOT`。只有独立 release change 完成远端制品和消费者验证后，文档才能把非 SNAPSHOT 版本描述为已发布。
+官方 `co.elastic.clients:elasticsearch-java:7.17.29` 仅作迁移对照。计划非 SNAPSHOT `7.17.29-nes.patch.1` **未发布**；短期不做 RELEASE。只有独立 release change 完成远端制品和消费者验证后，文档才能把非 SNAPSHOT 版本描述为已发布。
 
 ## 13. 文档同步
 
@@ -179,6 +173,6 @@ bjca-footstone-blasticsearch-java:
 - `TESTING.md`
 - GAV mapping 和 Release Notes（建立后）
 
-## 14. 本基线的实施边界
+## 14. 维护边界说明
 
-本 change 只新增 OpenSpec 与 `doc/` 文档，不修改 Java/Kotlin DSL、生成代码、依赖、Wrapper、`.gitignore`、Makefile、GAV、发布配置或兄弟仓库。Makefile 和本地 Gradle 预热脚本必须通过后续独立 OpenSpec change 实施。
+任何 GAV、依赖、Makefile、Wrapper、发布配置或源码修改仍须走完整 OpenSpec 与人工审批。当前已归档的维护线包括：维护基线文档、NES JCL、Barsson、Rest Client 对齐、本仓库 NES SNAPSHOT GAV、以及 Makefile/`make deploy`。Jackson 升级与非 SNAPSHOT RELEASE 不属于已交付范围。

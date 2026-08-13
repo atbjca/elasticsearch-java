@@ -130,9 +130,10 @@ publishing {
         create<MavenPublication>("maven") {
             from(components["java"])
             pom {
-                name.set("Elasticsearch Java API Client")
-                artifactId = "elasticsearch-java"
-                description.set("Elasticsearch Java API Client")
+                name.set("NES Elasticsearch Java API Client")
+                artifactId = "bjca-footstone-blasticsearch-java"
+                description.set("NES-maintained Elasticsearch Java API Client (SNAPSHOT development line)")
+                // 维护说明；非 Elastic 官方 Central 发布入口
                 url.set("https://github.com/elastic/elasticsearch-java/")
                 licenses {
                     license {
@@ -142,9 +143,9 @@ publishing {
                 }
                 developers {
                     developer {
-                        name.set("Elastic")
-                        url.set("https://www.elastic.co")
-                        inceptionYear.set("2020")
+                        name.set("BJCA NES")
+                        organization.set("BJCA Footstone")
+                        inceptionYear.set("2026")
                     }
                 }
                 scm {
@@ -157,6 +158,43 @@ publishing {
     }
 }
 
+// 私服发布库：优先 nesNexus*；否则 SNAPSHOT→nexusSnapshotUrl / 非 SNAPSHOT→nexusReleaseUrl，
+// 凭据回退 nexusUsername/nexusPassword。真实 URL/凭据只来自 ~/.gradle/gradle.properties 或 CI，不得入库。
+afterEvaluate {
+    val versionStr = version.toString()
+    val nexusUrl = providers.gradleProperty("nesNexusUrl").orNull
+        ?: if (versionStr.endsWith("-SNAPSHOT")) {
+            providers.gradleProperty("nexusSnapshotUrl").orNull
+        } else {
+            providers.gradleProperty("nexusReleaseUrl").orNull
+        }
+    if (nexusUrl != null) {
+        publishing.repositories.maven {
+            name = "Nes"
+            url = uri(nexusUrl)
+            isAllowInsecureProtocol = nexusUrl.startsWith("http://")
+            credentials {
+                username = providers.gradleProperty("nesNexusUsername").orNull
+                    ?: providers.gradleProperty("nexusUsername").orNull
+                    ?: ""
+                password = providers.gradleProperty("nesNexusPassword").orNull
+                    ?: providers.gradleProperty("nexusPassword").orNull
+                    ?: ""
+            }
+        }
+    }
+}
+
+// publication 定义之后再注入 GAV 断言属性，避免配置期找不到 maven publication
+tasks.withType<Test>().configureEach {
+    systemProperty("nes.project.group", project.group.toString())
+    systemProperty("nes.project.version", project.version.toString())
+    systemProperty(
+        "nes.project.artifactId",
+        (publishing.publications.getByName("maven") as MavenPublication).artifactId
+    )
+    dependsOn(tasks.named("generatePomFileForMavenPublication"))
+}
 
 signing {
     // Only sign if a key has been configured in gradle.properties

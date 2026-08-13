@@ -22,5 +22,4 @@ gradle-app.setting
 # HTML files produced by the docs build
 html_docs
 
-# Local Makefile
-Makefile
+# 根目录 Makefile 为 NES 本地构建入口（OpenSpec: add-makefile-build-entrypoints），需纳入版本库。

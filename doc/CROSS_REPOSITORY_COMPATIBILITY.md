@@ -1,22 +1,22 @@
 # Elasticsearch Java 客户端跨仓库兼容说明
 
 > 事实日期：2026-08-13  
-> 相关 OpenSpec：`replace-commons-logging-with-nes-spring-jcl`（日志桥接，未归档）；维护基线 change 仍独立存在
+> 相关 OpenSpec：`adopt-nes-java-api-client-gav`
 
 ## 1. 仓库职责
 
 | 层次 | 仓库/责任方 | 维护内容 |
 |---|---|---|
-| Java API Client | `elasticsearch-java-7.17` | `co.elastic.clients:elasticsearch-java`、JSON mapper、transport adapter、生成 API 模型 |
+| Java API Client | `elasticsearch-java-7.17` | `bjca-footstone-blasticsearch-java`（package `co.elastic.clients.*`）、JSON mapper、transport adapter、生成 API 模型 |
 | REST 客户端 | `/Volumes/LIBIAO_HY/dev/GitHub/nes/elasticsearch-7.17` | Low Level REST Client、HLRC、Sniffer 和必要的 Elasticsearch 第一方客户端 JAR |
 | 服务端 | Elasticsearch 服务端仓库和部署团队 | 节点执行、服务端插件、发行包、集群配置和运行安全 |
 
 ## 2. 当前版本关系
 
-当前官方基线是：
+当前开发 SNAPSHOT 基线是：
 
 ```text
-co.elastic.clients:elasticsearch-java:7.17.29
+cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-java:7.17.29-nes.patch.1-SNAPSHOT
 ├── cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-rest-client:7.17.29-nes.patch.1-SNAPSHOT
 │   └── （已排除 commons-logging:commons-logging）
 ├── cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl:5.3.39-nes.patch.1
@@ -24,11 +24,7 @@ co.elastic.clients:elasticsearch-java:7.17.29
 └── cn.bjca.footstone.barsson:bjca-footstone-barsson:1.0.5-nes.patch.1-SNAPSHOT
 ```
 
-底层 Rest Client 已对齐到兄弟仓库 NES 制品（**SNAPSHOT**）。官方 `org.elasticsearch.client:elasticsearch-rest-client:7.17.18` 已退出强制闭包，仅作迁移对照。
-
-`elasticsearch-java` 的项目版本和 Rest Client 版本并不相同。这是正式 POM 和构建脚本的当前事实，文档不得擅自写成 7.17.29 对齐状态。
-
-兄弟仓库当前以 Elasticsearch 7.17.29 为维护基线，并计划提供 NES Low Level REST Client 7.17.29。该计划尚不能替代本项目现有依赖，必须等待真实制品和兼容验证。
+本仓库入口与底层 Rest Client 均为 **SNAPSHOT**。官方 `co.elastic.clients:elasticsearch-java:7.17.29` 与 `org.elasticsearch.client:elasticsearch-rest-client:7.17.18` 仅作迁移对照。短期不发布非 SNAPSHOT。
 
 ## 2.1 日志桥接与兄弟仓库门禁
 
@@ -39,7 +35,7 @@ co.elastic.clients:elasticsearch-java:7.17.29
 3. Spring Framework / Spring JCL fork 的 RELEASE 可用性是本仓库日志桥接与下游 NES Boot 集成的发布前置；
 4. 官方 `org.springframework:spring-jcl` 与 NES `cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl` 坐标不同但 classes 相同，官方 Spring Boot 消费者必须显式排除或替换官方制品。
 
-本日志 change **不**实施 Java API Client NES GAV、Makefile 或 Rest Client 版本对齐。
+本日志策略与 NES Rest Client / 入口 GAV 对齐后的闭包一并生效；Makefile 仅提供本地构建入口，不含远端 deploy。
 
 ## 2.2 JSON-P provider 与 Barsson 仓库
 
@@ -51,29 +47,18 @@ cn.bjca.footstone.barsson:bjca-footstone-barsson:1.0.5-nes.patch.1-SNAPSHOT
 
 官方 `org.eclipse.parsson:parsson` 已退出本仓库强制闭包。不得与 NES Barsson 同时引入。Java package 仍为 `org.eclipse.parsson.*`。计划 RELEASE `1.0.5-nes.patch.1` 可用前须在文档中保持 SNAPSHOT 边界。本仓库不修改该外部仓库。
 
-## 3. 已确认的未来坐标
+## 3. 非 SNAPSHOT 计划坐标（未发布）
 
-Java API Client 目标：
-
-```text
-cn.bjca.footstone.blasticsearch.client:
-bjca-footstone-blasticsearch-java:
-7.17.29-nes.patch.1
-```
-
-兄弟仓库 Low Level REST Client 目标：
+本仓库与兄弟 Rest Client 的计划非 SNAPSHOT：
 
 ```text
-cn.bjca.footstone.blasticsearch.client:
-bjca-footstone-blasticsearch-rest-client:
-7.17.29-nes.patch.1
+…:bjca-footstone-blasticsearch-java:7.17.29-nes.patch.1
+…:bjca-footstone-blasticsearch-rest-client:7.17.29-nes.patch.1
 ```
 
-上述均为计划 RELEASE，不是当前已安装或已发布坐标。开发阶段必须使用对应 `-SNAPSHOT` 版本。
+**均未发布**；短期不做 RELEASE。当前只使用对应 `-SNAPSHOT`。
 
-## 4. 目标依赖闭环
-
-后续 GAV change 完成后，目标关系为：
+## 4. 当前依赖闭环
 
 ```text
 bjca-footstone-blasticsearch-java:7.17.29-nes.patch.1-SNAPSHOT
@@ -86,25 +71,11 @@ bjca-footstone-blasticsearch-java:7.17.29-nes.patch.1-SNAPSHOT
 - `org.elasticsearch.client:elasticsearch-rest-client`
 - `cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-rest-client`
 
-二者提供相同 `org.elasticsearch.client.*` classes，同时存在会导致 classpath 顺序不确定和 jar hell。
+二者提供相同 `org.elasticsearch.client.*` classes，同时存在会导致 classpath 顺序不确定和 jar hell。亦不得同时混用官方 `elasticsearch-java` 与 NES `bjca-footstone-blasticsearch-java`。
 
-## 5. 对齐前置条件
+## 5. 对齐状态
 
-兄弟仓库必须先完成：
-
-1. NES Rest Client SNAPSHOT 本地安装或私服发布；
-2. 主 JAR、sources、POM、Gradle metadata 和 checksum 生成；
-3. POM 内部第一方依赖映射；
-4. Java 8 字节码、HttpComponents 闭包和许可证验证；
-5. Maven/Gradle 消费者和重复类检查。
-
-本仓库随后使用独立 OpenSpec change 完成：
-
-1. 先建立对 Rest Client 7.18/7.29 差异敏感的回归测试；
-2. 切换依赖和 Java API Client 自身 GAV；
-3. 验证 sync/async、认证、TLS、header、request options 和 response consumer；
-4. 验证 POM、metadata、JAR、Java 8、Maven/Gradle 消费者；
-5. 同步全部文档和 CVE 状态。
+兄弟仓库 NES Rest Client SNAPSHOT 与本仓库 NES 入口 SNAPSHOT 均已落地（见归档 change `align-nes-rest-client`、`adopt-nes-java-api-client-gav`）。后续若兄弟 POM 或 SNAPSHOT 内容变化，须复验闭包与契约测试。
 
 ## 6. Java 兼容性
 
@@ -147,7 +118,7 @@ Java API Client 可以构造 snapshot、security、watcher、ingest 等服务端
    -> 远端 POM/checksum/消费者验证
 ```
 
-RELEASE POM 不得引用内部 SNAPSHOT。依赖制品不存在、尚未验证或只停留在 OpenSpec proposal 时，本仓库必须保持当前官方依赖。
+RELEASE POM 不得引用内部 SNAPSHOT。短期不执行非 SNAPSHOT 发布；需要时须独立 release change。
 
 ## 9. 回滚
 
@@ -155,10 +126,10 @@ RELEASE POM 不得引用内部 SNAPSHOT。依赖制品不存在、尚未验证�
 
 ## 10. 当前结论
 
-- 当前可用：官方入口 `co.elastic.clients:elasticsearch-java:7.17.29`（本仓库 NES GAV 尚未实施）。
+- 当前入口：NES `bjca-footstone-blasticsearch-java:7.17.29-nes.patch.1-SNAPSHOT`（本仓库默认 publication）。
 - 当前底层依赖：NES Rest Client `bjca-footstone-blasticsearch-rest-client:7.17.29-nes.patch.1-SNAPSHOT`（排除标准 Commons Logging）。
 - 当前日志桥接：NES Spring JCL fork `bjca-footstone-bpring-jcl:5.3.39-nes.patch.1`。
 - 当前 JSON-P provider：NES Barsson `bjca-footstone-barsson:1.0.5-nes.patch.1-SNAPSHOT`。
-- NES Java API Client RELEASE / 本仓库 GAV 切换：尚未实施。
-- Makefile：必须使用后续独立 OpenSpec change。
-- 不得同时混用官方与 NES Rest Client；日志策略继续为 exclude commons-logging + NES JCL。
+- 非 SNAPSHOT RELEASE：未发布；短期不做。
+- Makefile：本地入口含 `make deploy`（`~/.gradle` 私服属性）；非 SNAPSHOT RELEASE 仍属后续独立 change。
+- 不得同时混用官方与 NES 入口 / Rest Client / Parsson；日志策略继续为 exclude commons-logging + NES JCL。

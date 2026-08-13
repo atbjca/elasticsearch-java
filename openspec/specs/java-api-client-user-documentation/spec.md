@@ -19,15 +19,15 @@ TBD - created by archiving change establish-java-api-client-maintenance-baseline
 - **THEN** 文档 MUST 指向兄弟仓库或服务端责任范围，不得暗示这些制品由本仓库发布
 
 ### Requirement: 项目必须提供快速入门
-项目 SHALL 维护 `doc/QUICK_START.md`，提供当前真实可用官方 GAV 的 Maven/Gradle 示例、Java 版本、mapper 选择、客户端初始化与关闭、依赖检查和最小安全配置，并 SHALL 单独记录已确认但尚未实施的 NES GAV。
+项目 SHALL 维护 `doc/QUICK_START.md`，提供当前真实可用 NES GAV（`bjca-footstone-blasticsearch-java:7.17.29-nes.patch.1-SNAPSHOT`）的 Maven/Gradle 示例、Java 版本、mapper 选择、客户端初始化与关闭、依赖检查和最小安全配置，并 SHALL 将官方 `co.elastic.clients:elasticsearch-java:7.17.29` 仅保留为迁移对照。文档 MUST NOT 把计划非 SNAPSHOT RELEASE 描述为已发布。
 
-#### Scenario: 当前用户引入官方客户端
-- **WHEN** NES SNAPSHOT 尚未通过独立 change 生成和验证
-- **THEN** Quick Start MUST 使用 `co.elastic.clients:elasticsearch-java:7.17.29`，不得把计划 NES RELEASE 描述为已发布
+#### Scenario: 当前用户引入 NES 客户端
+- **WHEN** NES SNAPSHOT 已通过本仓库 GAV change 生成和验证
+- **THEN** Quick Start MUST 使用 `cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-java:7.17.29-nes.patch.1-SNAPSHOT`，并清楚标明 SNAPSHOT 边界
 
-#### Scenario: 后续 NES GAV 已本地安装
-- **WHEN** 独立 GAV change 完成且 SNAPSHOT 已通过消费者验证
-- **THEN** Quick Start MUST 更新为真实可用 SNAPSHOT，并清楚区分计划 RELEASE
+#### Scenario: 用户对照官方坐标迁移
+- **WHEN** 用户从官方 `elasticsearch-java` 迁移
+- **THEN** Quick Start MUST 给出官方对照与排除混用提示，且 MUST NOT 要求修改 `co.elastic.clients.*` import
 
 ### Requirement: 项目必须提供用户手册
 项目 SHALL 维护 `doc/USER_MANUAL.md`，说明维护范围、Java API Client 与 HLRC 的选择、兼容性、mapper、生命周期、认证、TLS、超时、连接池、异步调用、批量操作、安全注意事项、升级策略和问题排查入口。
@@ -72,4 +72,11 @@ TBD - created by archiving change establish-java-api-client-maintenance-baseline
 #### Scenario: Low Level REST Client 版本对齐
 - **WHEN** 依赖从 7.17.18 变为 NES 7.17.29
 - **THEN** 文档 MUST 同步实际依赖树、跨仓库版本矩阵、安全结论和消费者迁移说明
+
+### Requirement: 构建文档必须记录 Makefile 入口与分层
+`doc/TESTING.md`（及受影响的 Quick Start / User Manual）SHALL 记录 `make help` 与主要目标（含 `deploy`），并 MUST 区分 `test-unit`（无 Docker）与可能需要 Docker 的全量 `test`。文档 MUST 说明 deploy 所需 Gradle 属性名，MUST NOT 写入真实私服 URL/凭据，MUST NOT 把非 SNAPSHOT 坐标描述为已发布。
+
+#### Scenario: 开发者查找常用命令
+- **WHEN** 打开 TESTING 指南
+- **THEN** 文档 MUST 给出 Makefile 入口示例（含 `make deploy`），并说明与直接 `./gradlew` 的关系
 

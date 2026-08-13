@@ -1,15 +1,17 @@
-# Elasticsearch Java API Client 7.17.29 快速入门
+# Elasticsearch Java API Client 快速入门（NES SNAPSHOT）
 
 ## 1. 当前可用版本
 
-当前维护基线仍使用官方制品：
+当前维护入口为 NES 开发 SNAPSHOT：
 
 ```text
-co.elastic.clients:elasticsearch-java:7.17.29
+cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-java:7.17.29-nes.patch.1-SNAPSHOT
 └── cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-rest-client:7.17.29-nes.patch.1-SNAPSHOT
 ```
 
-运行客户端至少需要 Java 8；本仓库维护构建以 JDK 11 为基线。Java API Client 7.17.x 面向 Elasticsearch 7.17 HTTP API，连接其他服务端版本前应完成兼容测试。
+Java package 仍为 `co.elastic.clients.*`（import 不变）。运行客户端至少需要 Java 8；本仓库维护构建以 JDK 11 为基线。短期不发布非 SNAPSHOT `7.17.29-nes.patch.1`。
+
+官方对照：`co.elastic.clients:elasticsearch-java:7.17.29`（勿与 NES 入口混用）。
 
 ## 2. 添加依赖
 
@@ -18,12 +20,12 @@ co.elastic.clients:elasticsearch-java:7.17.29
 ```xml
 <dependencies>
   <dependency>
-    <groupId>co.elastic.clients</groupId>
-    <artifactId>elasticsearch-java</artifactId>
-    <version>7.17.29</version>
+    <groupId>cn.bjca.footstone.blasticsearch.client</groupId>
+    <artifactId>bjca-footstone-blasticsearch-java</artifactId>
+    <version>7.17.29-nes.patch.1-SNAPSHOT</version>
   </dependency>
 
-  <!-- Jackson 是可选 mapper，不包含在 elasticsearch-java 正式 POM 中。 -->
+  <!-- Jackson 是可选 mapper，不包含在默认 POM 中。 -->
   <dependency>
     <groupId>com.fasterxml.jackson.core</groupId>
     <artifactId>jackson-databind</artifactId>
@@ -36,7 +38,7 @@ co.elastic.clients:elasticsearch-java:7.17.29
 
 ```kotlin
 dependencies {
-    implementation("co.elastic.clients:elasticsearch-java:7.17.29")
+    implementation("cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-java:7.17.29-nes.patch.1-SNAPSHOT")
     // Jackson 是可选 mapper，消费者必须显式选择版本。
     implementation("com.fasterxml.jackson.core:jackson-databind:2.17.0")
 }
@@ -44,14 +46,14 @@ dependencies {
 
 Jackson 2.17.0 是当前仓库的兼容基线，但存在配置敏感的暂缓 CVE，生产使用前必须阅读 [漏洞报告](VULNERABILITY_REPORT.md)。如果应用不需要 Jackson POJO data binding，可选择 JSON-B；此时需显式加入 `jakarta.json.bind-api` 和 JSON-B provider，并使用 `JsonbJsonpMapper`。
 
-当前源码构建还会通过 `elasticsearch-java` 传递：
+当前源码构建还会通过 NES 入口传递：
 
 ```text
 cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl:5.3.39-nes.patch.1
 cn.bjca.footstone.barsson:bjca-footstone-barsson:1.0.5-nes.patch.1-SNAPSHOT
 ```
 
-前者是 NES Spring JCL（替代标准 Commons Logging，backend-neutral，默认 JUL）。后者是 NES Barsson（Parsson 衍生 JSON-P provider，package 仍为 `org.eclipse.parsson.*`）。Barsson 当前为 SNAPSHOT，不是计划 RELEASE `1.0.5-nes.patch.1`。`jakarta.json-api` 现为 `2.0.2`。不要同时引入官方 `org.eclipse.parsson:parsson`。
+前者是 NES Spring JCL（替代标准 Commons Logging，backend-neutral，默认 JUL）。后者是 NES Barsson（Parsson 衍生 JSON-P provider，package 仍为 `org.eclipse.parsson.*`）。Barsson 当前为 SNAPSHOT。`jakarta.json-api` 现为 `2.0.2`。不要同时引入官方 `org.eclipse.parsson:parsson` 或官方 `elasticsearch-java`。
 
 ## 2.1 日志路径速查
 
@@ -62,7 +64,7 @@ cn.bjca.footstone.barsson:bjca-footstone-barsson:1.0.5-nes.patch.1-SNAPSHOT
 | 自选 Log4j2 或 SLF4J | 由应用提供 API/实现 | **禁止** `log4j-to-slf4j` 与反向 bridge 同时构成回路 |
 | 官方 Spring Boot 2.7 | 官方 `spring-jcl` 与 NES JCL 会双 JAR | **必须**排除或替换 `org.springframework:spring-jcl` |
 
-官方 Boot 排除示例见 [用户手册 §13.3](USER_MANUAL.md)。下面 Maven 片段只展示意图：排除官方 `spring-jcl`，保留由 `elasticsearch-java` 传入的 NES Spring JCL。
+官方 Boot 排除示例见 [用户手册 §13.3](USER_MANUAL.md)。下面 Maven 片段只展示意图：排除官方 `spring-jcl`，保留由 NES 入口传入的 NES Spring JCL。
 
 ```xml
 <dependency>
@@ -161,7 +163,7 @@ Maven 消费者：
 
 ```bash
 mvn dependency:tree \
-  -Dincludes=co.elastic.clients:elasticsearch-java,cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-rest-client,cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl,cn.bjca.footstone.barsson:bjca-footstone-barsson,commons-logging:commons-logging,org.springframework:spring-jcl,org.elasticsearch.client:elasticsearch-rest-client,com.fasterxml.jackson.core
+  -Dincludes=cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-java,cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-rest-client,cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl,cn.bjca.footstone.barsson:bjca-footstone-barsson,commons-logging:commons-logging,org.springframework:spring-jcl,org.elasticsearch.client:elasticsearch-rest-client,co.elastic.clients:elasticsearch-java,com.fasterxml.jackson.core
 ```
 
 Gradle 消费者：
@@ -172,22 +174,14 @@ Gradle 消费者：
 
 确认：
 
-- 只出现一套 `elasticsearch-java`、Low Level REST Client；
+- 只出现一套 NES Java API Client 入口、一套 Low Level REST Client；
 - 当前源码构建闭包含 NES Rest Client 与 NES Spring JCL，**不含**官方 `elasticsearch-rest-client` 与 `commons-logging:commons-logging`；
 - 官方 Boot 场景下不得同时出现官方 `spring-jcl` 与 NES JCL；
-- 当前入口仍为 `elasticsearch-java:7.17.29`，底层为 NES Rest Client `7.17.29-nes.patch.1-SNAPSHOT`（SNAPSHOT）；下游 BOM 覆盖版本后应重新执行安全评估。
+- 当前入口为 `bjca-footstone-blasticsearch-java:7.17.29-nes.patch.1-SNAPSHOT`，底层为 NES Rest Client 同线 SNAPSHOT；不得与官方 `elasticsearch-java` 混用。
 
-## 6. 计划中的 NES GAV
+## 6. 坐标映射
 
-已确认的未来坐标是：
-
-```text
-cn.bjca.footstone.blasticsearch.client:
-bjca-footstone-blasticsearch-java:
-7.17.29-nes.patch.1
-```
-
-该 GAV **尚未实施、安装或发布**，现在不能加入消费者配置。后续必须通过独立 OpenSpec change 完成 GAV、NES Low Level REST Client 闭环、Maven/Gradle 消费者和发布验证。
+见 [GAV_MAPPING.md](GAV_MAPPING.md)。非 SNAPSHOT `7.17.29-nes.patch.1` **未发布**。
 
 ## 7. 后续阅读
 
@@ -197,4 +191,4 @@ bjca-footstone-blasticsearch-java:
 - [漏洞报告](VULNERABILITY_REPORT.md)
 - [构建与测试](TESTING.md)
 
-本维护基线不提供 Makefile 或本地 Gradle 缓存预热脚本；两者必须由后续独立 OpenSpec change 设计、批准和实施。
+本仓库提供 `make help` 本地构建入口、`make setup-gradle` 预热，以及 `make deploy` 发布 SNAPSHOT 到私服（属性见 [TESTING.md](TESTING.md)）。非 SNAPSHOT RELEASE 属后续独立 change。

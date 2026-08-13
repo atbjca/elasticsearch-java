@@ -12,7 +12,7 @@
 | 目标兼容 | Java 8 source/target 和 `--release 8` |
 | 集成测试镜像 | `docker.elastic.co/elasticsearch/elasticsearch:7.17.10` |
 
-`gradle/wrapper/gradle-wrapper.properties` 是版本和 `bin`/`all` 类型的唯一依据。其他 Gradle 版本或 `all` 包不能替代 7.5.1 `bin` 包。当前 Wrapper 未声明 `distributionSha256Sum`；是否固化以及如何预热缓存属于后续独立变更。
+`gradle/wrapper/gradle-wrapper.properties` 是版本和 `bin`/`all` 类型的唯一依据。其他 Gradle 版本或 `all` 包不能替代 7.5.1 `bin` 包。当前 Wrapper 未声明 `distributionSha256Sum`；本地预热由 `make setup-gradle` / `scripts/setup-gradle-local.sh` 使用本文档批准校验和完成。
 
 使用 SDKMAN 选择本机 JDK 11 后先记录环境：
 
@@ -24,6 +24,30 @@ unzip -t ~/dev/gradle-7.5.1-bin.zip
 ```
 
 不要把个人 `JAVA_HOME`、SDKMAN candidate 路径或本地 ZIP 的绝对路径写入仓库配置。编译、测试和缓存可以使用 Gradle 默认目录。
+
+## 1.1 Makefile 入口
+
+仓库根目录提供 `Makefile`（薄封装 `./gradlew`）：
+
+```bash
+make help
+make setup-gradle          # 预热精确 gradle-7.5.1-bin.zip（默认搜 $HOME/dev，可用 LOCAL_GRADLE_DIR 覆盖）
+make check                 # 编译 + checkstyle + forbiddenApis
+make test-unit             # 无 Docker 契约/门禁白名单
+make build                 # setup + check + test-unit + 生成 POM
+make install               # publishToMavenLocal（NES SNAPSHOT）
+make publish-local         # build/repository
+make deploy                # 上传到 ~/.gradle 配置的 Nexus（副作用：远端写入）
+make tree
+make stop
+```
+
+- `make test` 运行全量 `:java-client:test`，**可能**需要 Docker/Testcontainers；本 change 未将其作为默认门禁。
+- `make deploy` 是唯一远端写入入口，读取 `nesNexusUrl`（或 `nexusSnapshotUrl`/`nexusReleaseUrl`）与 `nexusUsername`/`nexusPassword`（或 `nesNexus*`）；**不**把真实 URL/凭据写入仓库。
+- `build`/`install` **不**隐式调用 `deploy`。
+- 仍可直接使用 `./gradlew ...`；Makefile 不改变构建语义。
+
+当前 Wrapper **未**声明 `distributionSha256Sum`；`setup-gradle` 使用本文档批准的 SHA-256 回退校验。
 
 ## 2. 测试分层
 
@@ -96,7 +120,7 @@ JSON/mapper 定向单元测试：
 生产 runtime 与 test runtime 必须分别审查。当前源码构建强制闭包事实是：
 
 ```text
-co.elastic.clients:elasticsearch-java:7.17.29
+cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-java:7.17.29-nes.patch.1-SNAPSHOT
 ├── cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-rest-client:7.17.29-nes.patch.1-SNAPSHOT
 │   └── （排除 commons-logging:commons-logging）
 ├── cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl:5.3.39-nes.patch.1
@@ -105,6 +129,15 @@ co.elastic.clients:elasticsearch-java:7.17.29
 ```
 
 Jackson/JSON-B 是可选集成；Testcontainers、JUnit 和 Commons Compress 是测试依赖；构建插件不属于生产 runtime CVE 统计。新增或升级依赖时还要记录来源仓库、最终版本、POM、Gradle metadata、校验信息和许可证，日志不得回显私服凭据。
+
+### 5.0 NES 入口 GAV 专项检查
+
+```bash
+./gradlew :java-client:test --tests 'co.elastic.clients.NesGavAlignmentTest'
+./gradlew :java-client:publishAllPublicationsToBuildRepository
+```
+
+确认 `group`/`artifactId`/`version` 为 NES SNAPSHOT，生成 POM 含 NES Rest Client / JCL / Barsson，且不以官方 `elasticsearch-java` 作为本模块 artifactId。
 
 ### 5.3 Rest Client 对齐专项检查
 
@@ -147,31 +180,29 @@ Bridge 回路与多 provider：检查消费者是否同时存在 `log4j-to-slf4j
 
 ## 6. POM、Gradle metadata、JAR 与许可证
 
-在独立发布或 GAV change 中，可用本地 Build repository 生成候选元数据：
+在本地 Build repository 生成候选元数据（默认无需 `VERSION` 环境变量）：
 
 ```bash
-VERSION=7.17.29 ./gradlew \
+./gradlew \
   :java-client:publishAllPublicationsToBuildRepository \
   :java-client:generateLicenseReport
 ```
 
-检查 `build/repository/co/elastic/clients/elasticsearch-java/7.17.29/` 中的 POM、`.module`、主 JAR、sources 和 Javadoc 制品，并检查：
+检查 `build/repository/cn/bjca/footstone/blasticsearch/client/bjca-footstone-blasticsearch-java/7.17.29-nes.patch.1-SNAPSHOT/` 中的 POM、`.module`、主 JAR、sources 和 Javadoc 制品，并检查：
 
-- groupId、artifactId、version 和 packaging；
+- groupId、artifactId、version 和 packaging（NES SNAPSHOT）；
 - Rest Client 与 JSON-P 强制依赖版本；
 - Jackson/JSON-B 不应意外进入默认正式 POM；
-- RELEASE POM 不引用 SNAPSHOT；
+- 短期 SNAPSHOT 允许依赖兄弟 SNAPSHOT；非 SNAPSHOT RELEASE 不在本范围；
 - JAR 不包含重复的第三方 classes；
 - `LICENSE.txt`、`NOTICE.txt`、manifest 和 `build/release/dependencies.csv` 完整。
 
 示例静态查看命令：
 
 ```bash
-jar tf build/repository/co/elastic/clients/elasticsearch-java/7.17.29/elasticsearch-java-7.17.29.jar
-sed -n '1,240p' build/repository/co/elastic/clients/elasticsearch-java/7.17.29/elasticsearch-java-7.17.29.pom
+jar tf build/repository/cn/bjca/footstone/blasticsearch/client/bjca-footstone-blasticsearch-java/7.17.29-nes.patch.1-SNAPSHOT/bjca-footstone-blasticsearch-java-7.17.29-nes.patch.1-*-1.jar
+sed -n '1,240p' build/repository/cn/bjca/footstone/blasticsearch/client/bjca-footstone-blasticsearch-java/7.17.29-nes.patch.1-SNAPSHOT/*.pom
 ```
-
-本基线没有修改或发布任何制品；上述发布候选验证仅在对应 OpenSpec 获批后执行并保存结果。
 
 ## 7. 生成代码验证
 
@@ -251,14 +282,13 @@ sed -n '1,240p' build/repository/co/elastic/clients/elasticsearch-java/7.17.29/e
 
 ## 11. 当前限制与未执行范围
 
-维护基线文档仍然有效；日志桥接 change 已修改依赖与测试，但以下范围 **不得写成全量通过**：
+维护基线与依赖替换文档仍然有效；以下范围 **不得写成全量通过**：
 
 | 项 | 原因 |
 |---|---|
-| 普通 Gradle 消费者（tasks 5.2） | **已取消**（2026-08-13 用户批准）；与 Maven 消费者（5.1）同质 |
-| JDK 11 Wrapper 门禁（6.1） | **已取消**（2026-08-13 用户批准）；验收以 Java 8 运行可用（5.5）为准 |
-| JDK 17 补充构建（6.2） | **已取消**（2026-08-13 用户批准）；本 change 以 Java 8 运行可用（5.5）为验收目标 |
-| Testcontainers / ES 7.17.10 集成测试（6.3） | 无独立 Docker；Podman 5.5.0 machine/socket 未启动（`connection refused`） |
-| Makefile / NES 客户端 GAV | 不属于本 change |
+| 普通 Gradle 消费者 | 本 GAV change 以 Maven 本地消费者为准；Gradle 消费者未跑 |
+| Testcontainers / ES 7.17.10 集成测试 | Docker 未作为本 change 门禁 |
+| 远端私服 deploy / 非 SNAPSHOT RELEASE | 短期不做；未宣称已发布 |
+| Makefile / 非 SNAPSHOT RELEASE | Makefile 含本地入口与 `deploy`；非 SNAPSHOT RELEASE 仍属独立 change |
 
-本地 Gradle ZIP 自动发现、缓存预热、`test-unit`/`test-integration` 任务和 Makefile 必须由后续独立 OpenSpec change 分别设计、批准、测试和实施。
+本地 Gradle ZIP 自动发现与缓存预热由 `make setup-gradle` 提供。`test-unit`/`test` 分层与 `make deploy`（`~/.gradle` 私服属性）见上文 Makefile 说明。

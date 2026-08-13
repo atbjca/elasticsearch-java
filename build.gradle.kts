@@ -30,8 +30,8 @@ repositories {
     mavenCentral()
 }
 
-group = "co.elastic.clients"
-description = "Maven central release of the official elasticsearch java client"
+group = "cn.bjca.footstone.blasticsearch.client"
+description = "NES maintenance build of the Elasticsearch Java API Client"
 
 val nexusPublicUrl = providers.gradleProperty("nexusPublicUrl").orNull
 val nexusUsername = providers.gradleProperty("nexusUsername").orNull
@@ -43,8 +43,9 @@ subprojects {
 }
 
 allprojects {
-    group = "co.elastic.clients"
+    group = "cn.bjca.footstone.blasticsearch.client"
     // Release manager provides a $VERSION. If not present, it's a local or CI snapshot build.
+    // 默认：config/version.txt（现为 7.17.29-nes.patch.1）+ "-SNAPSHOT"
     version = System.getenv("VERSION") ?:
         (File(project.rootDir, "config/version.txt").readText().trim() + "-SNAPSHOT")
 
@@ -145,4 +146,18 @@ tasks.register<Task>(name = "publishForReleaseManager") {
             }
         }
     }
+}
+
+tasks.register("nesJavaClientDeploy") {
+    group = "NES client publication"
+    description = "将 java-client 发布到 ~/.gradle 配置的 Nexus（nesNexusUrl 或 nexusSnapshotUrl/nexusReleaseUrl）"
+    // 延迟解析：Nes 仓库在 java-client afterEvaluate 中按属性注册
+    dependsOn(provider {
+        val publishTask = project(":java-client").tasks.findByName("publishMavenPublicationToNesRepository")
+            ?: throw GradleException(
+                "未配置 Nexus 发布 URL。请在 ~/.gradle/gradle.properties 设置 " +
+                    "nesNexusUrl，或按版本设置 nexusSnapshotUrl / nexusReleaseUrl，以及 nexusUsername / nexusPassword。"
+            )
+        publishTask
+    })
 }

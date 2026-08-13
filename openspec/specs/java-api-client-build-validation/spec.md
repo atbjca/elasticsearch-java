@@ -14,6 +14,13 @@ TBD - created by archiving change establish-java-api-client-maintenance-baseline
 - **WHEN** 目录中只存在 7.6.3、8.x 或其他分发类型
 - **THEN** 前置检查 MUST 报告精确缺失文件，并 MUST NOT 将其他版本标记为满足 Wrapper 要求
 
+### Requirement: 可选预热入口必须与 Makefile 对齐
+当仓库提供 `setup-gradle` 时，该入口 SHALL 遵守 Wrapper 精确分发包规则，并 MUST 可通过环境变量选择本地 ZIP 搜索目录，不得把用户主目录绝对路径硬编码进仓库文件。
+
+#### Scenario: 通过环境变量指定本地 ZIP 目录
+- **WHEN** 调用者设置 `LOCAL_GRADLE_DIR` 指向含精确 `gradle-7.5.1-bin.zip` 的目录
+- **THEN** 预热流程 MUST 使用该目录中的文件且仓库跟踪配置保持无个人路径
+
 ### Requirement: 构建环境不得固化个人机器路径
 仓库脚本和跟踪配置 MUST NOT 写入用户目录、SDKMAN 候选目录或工作站专属的绝对 `JAVA_HOME`、Gradle 路径。构建 SHALL 从调用环境和项目工具配置发现可用 Java；编译和测试中间产物 MAY 使用默认路径。
 

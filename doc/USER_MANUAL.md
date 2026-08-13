@@ -2,7 +2,7 @@
 
 ## 1. 维护范围
 
-本仓库维护强类型 Java API Client、JSON mapper adapter、transport adapter 和生成的 Elasticsearch API 模型。当前发布入口是 `co.elastic.clients:elasticsearch-java:7.17.29`，正式 POM 依赖 NES Low Level REST Client `cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-rest-client:7.17.29-nes.patch.1-SNAPSHOT`（SNAPSHOT）。
+本仓库维护强类型 Java API Client、JSON mapper adapter、transport adapter 和生成的 Elasticsearch API 模型。当前发布入口是 `cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-java:7.17.29-nes.patch.1-SNAPSHOT`，正式 POM 依赖 NES Low Level REST Client `bjca-footstone-blasticsearch-rest-client:7.17.29-nes.patch.1-SNAPSHOT`（均为 SNAPSHOT）。Java package 仍为 `co.elastic.clients.*`。
 
 ```text
 elasticsearch-java-7.17
@@ -29,13 +29,13 @@ Java API Client 和 HLRC 可以在迁移期共享 Low Level REST Client，但必
 
 ## 3. 版本与兼容性
 
-- 主制品版本：7.17.29。
+- 主制品版本：`7.17.29-nes.patch.1-SNAPSHOT`（Maven GAV）；协议侧 `VersionInfo` 仍报告 `7.17.29`。
 - 正式底层 Rest Client：NES `bjca-footstone-blasticsearch-rest-client:7.17.29-nes.patch.1-SNAPSHOT`（官方 7.17.18 已退出强制闭包）。
 - 源码和目标字节码：Java 8。
 - 标准维护构建：JDK 11；JDK 17 作为补充验证。
 - 服务端：优先与 Elasticsearch 7.17.x 配套，跨 minor/major 组合必须进行代表性 API 和错误响应测试。
 
-计划 NES GAV `cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-java:7.17.29-nes.patch.1` 尚未实施或发布。当前应用只应使用真实可解析的官方 GAV；未来切换坐标时 Java package 仍保持 `co.elastic.clients.*`。
+官方对照 `co.elastic.clients:elasticsearch-java:7.17.29` 仅用于迁移；勿与 NES 入口混用。非 SNAPSHOT `7.17.29-nes.patch.1` **未发布**，短期不做。
 
 ## 4. JSON mapper
 
@@ -220,5 +220,5 @@ cn.bjca.footstone.barsson:bjca-footstone-barsson:1.0.5-nes.patch.1-SNAPSHOT
 - [影响分析](IMPACT_ANALYSIS.md)
 - [项目要求](REQUIREMENTS.md)
 
-本维护基线不提供 Makefile。Makefile 和本地 Gradle 预热必须通过后续独立 OpenSpec change 实施，不能由使用文档暗示为当前已有能力。当前日志桥接 change 亦不扩展为 GAV 或 Rest Client 对齐。
+本仓库提供根目录 `Makefile`（`make help` / `make deploy`）与 `scripts/setup-gradle-local.sh` 本地预热。`deploy` 凭据只来自 `~/.gradle/gradle.properties`。坐标映射见 [GAV_MAPPING.md](GAV_MAPPING.md)。
 
