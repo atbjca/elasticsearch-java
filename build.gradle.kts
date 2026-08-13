@@ -33,6 +33,10 @@ repositories {
 group = "co.elastic.clients"
 description = "Maven central release of the official elasticsearch java client"
 
+val nexusPublicUrl = providers.gradleProperty("nexusPublicUrl").orNull
+val nexusUsername = providers.gradleProperty("nexusUsername").orNull
+val nexusPassword = providers.gradleProperty("nexusPassword").orNull
+
 subprojects {
     group = rootProject.group
     version = rootProject.version
@@ -45,6 +49,27 @@ allprojects {
         (File(project.rootDir, "config/version.txt").readText().trim() + "-SNAPSHOT")
 
     repositories {
+        // 私服参数由用户级 Gradle properties 或 CI secret 提供，仓库中不得保存实际值。
+        if (nexusPublicUrl != null) {
+            exclusiveContent {
+                forRepository {
+                    maven {
+                        name = "BJCA-Nexus"
+                        url = uri(nexusPublicUrl)
+                        isAllowInsecureProtocol = nexusPublicUrl.startsWith("http://")
+                        if (nexusUsername != null && nexusPassword != null) {
+                            credentials {
+                                username = nexusUsername
+                                password = nexusPassword
+                            }
+                        }
+                    }
+                }
+                filter {
+                    includeGroup("cn.bjca.footstone.bpring")
+                }
+            }
+        }
         maven {
             name = "Elastic-Snapshots"
             url = uri("https://snapshots.elastic.co/maven/")

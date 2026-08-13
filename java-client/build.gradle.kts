@@ -172,7 +172,12 @@ dependencies {
 
     // Apache 2.0
     // https://www.elastic.co/guide/en/elasticsearch/client/java-rest/current/java-rest-low.html
-    api("org.elasticsearch.client", "elasticsearch-rest-client", elasticsearchVersion)
+    api("org.elasticsearch.client", "elasticsearch-rest-client", elasticsearchVersion) {
+        exclude(group = "commons-logging", module = "commons-logging")
+    }
+
+    // Apache-2.0；为 Rest Client、HttpClient 和 BulkIngester 提供 JCL 兼容实现
+    api("cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl:5.3.39-nes.patch.1")
 
     // Apache 2.0
     // https://search.maven.org/artifact/com.google.code.findbugs/jsr305

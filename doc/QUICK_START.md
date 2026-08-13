@@ -1,0 +1,199 @@
+# Elasticsearch Java API Client 7.17.29 快速入门
+
+## 1. 当前可用版本
+
+当前维护基线仍使用官方制品：
+
+```text
+co.elastic.clients:elasticsearch-java:7.17.29
+└── org.elasticsearch.client:elasticsearch-rest-client:7.17.18
+```
+
+运行客户端至少需要 Java 8；本仓库维护构建以 JDK 11 为基线。Java API Client 7.17.x 面向 Elasticsearch 7.17 HTTP API，连接其他服务端版本前应完成兼容测试。
+
+## 2. 添加依赖
+
+### Maven
+
+```xml
+<dependencies>
+  <dependency>
+    <groupId>co.elastic.clients</groupId>
+    <artifactId>elasticsearch-java</artifactId>
+    <version>7.17.29</version>
+  </dependency>
+
+  <!-- Jackson 是可选 mapper，不包含在 elasticsearch-java 正式 POM 中。 -->
+  <dependency>
+    <groupId>com.fasterxml.jackson.core</groupId>
+    <artifactId>jackson-databind</artifactId>
+    <version>2.17.0</version>
+  </dependency>
+</dependencies>
+```
+
+### Gradle Kotlin DSL
+
+```kotlin
+dependencies {
+    implementation("co.elastic.clients:elasticsearch-java:7.17.29")
+    // Jackson 是可选 mapper，消费者必须显式选择版本。
+    implementation("com.fasterxml.jackson.core:jackson-databind:2.17.0")
+}
+```
+
+Jackson 2.17.0 是当前仓库的兼容基线，但存在配置敏感的暂缓 CVE，生产使用前必须阅读 [漏洞报告](VULNERABILITY_REPORT.md)。如果应用不需要 Jackson POJO data binding，可选择 JSON-B；此时需显式加入 `jakarta.json.bind-api` 和 JSON-B provider，并使用 `JsonbJsonpMapper`。
+
+当前源码构建还会通过 `elasticsearch-java` 传递：
+
+```text
+cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl:5.3.39-nes.patch.1
+```
+
+这是 NES fork 的 Spring JCL（NES JCL），用于替代标准 Commons Logging，保持 backend-neutral。普通非 Spring 应用通常无需额外日志依赖，默认回退 `java.util.logging`。
+
+## 2.1 日志路径速查
+
+| 场景 | 结果 | 必要动作 |
+|---|---|---|
+| 普通 Java，无 SLF4J/Log4j2 | JUL（`LogAdapter$JavaUtilLog`） | 无 |
+| NES Spring Boot 2.7 | 默认 SLF4J + Logback | 使用 NES Boot BOM / 映射即可 |
+| 自选 Log4j2 或 SLF4J | 由应用提供 API/实现 | **禁止** `log4j-to-slf4j` 与反向 bridge 同时构成回路 |
+| 官方 Spring Boot 2.7 | 官方 `spring-jcl` 与 NES JCL 会双 JAR | **必须**排除或替换 `org.springframework:spring-jcl` |
+
+官方 Boot 排除示例见 [用户手册 §13.3](USER_MANUAL.md)。下面 Maven 片段只展示意图：排除官方 `spring-jcl`，保留由 `elasticsearch-java` 传入的 NES Spring JCL。
+
+```xml
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter</artifactId>
+  <exclusions>
+    <exclusion>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-jcl</artifactId>
+    </exclusion>
+  </exclusions>
+</dependency>
+```
+
+**不要**把官方 `org.springframework:spring-jcl` 与 `bjca-footstone-bpring-jcl` 同时留在 classpath。
+
+## 3. 安全地创建客户端
+
+下面示例从环境变量读取 endpoint 和凭据，并使用应用已创建的受信任 `SSLContext`。不要在源码、日志或命令行参数中写入密码。
+
+```java
+import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.json.jackson.JacksonJsonpMapper;
+import co.elastic.clients.transport.rest_client.RestClientTransport;
+import java.time.Duration;
+import javax.net.ssl.SSLContext;
+import org.apache.http.HttpHost;
+import org.apache.http.auth.AuthScope;
+import org.apache.http.auth.UsernamePasswordCredentials;
+import org.apache.http.client.CredentialsProvider;
+import org.apache.http.impl.client.BasicCredentialsProvider;
+import org.elasticsearch.client.RestClient;
+
+String host = System.getenv("ES_HOST");
+int port = Integer.parseInt(System.getenv().getOrDefault("ES_PORT", "9200"));
+String username = System.getenv("ES_USERNAME");
+String password = System.getenv("ES_PASSWORD");
+SSLContext sslContext = createSslContextFromTrustedCa();
+
+CredentialsProvider credentials = new BasicCredentialsProvider();
+credentials.setCredentials(
+    AuthScope.ANY,
+    new UsernamePasswordCredentials(username, password)
+);
+
+RestClient restClient = RestClient.builder(new HttpHost(host, port, "https"))
+    .setHttpClientConfigCallback(http -> http
+        .setSSLContext(sslContext)
+        .setDefaultCredentialsProvider(credentials)
+        .setMaxConnTotal(50)
+        .setMaxConnPerRoute(25)
+    )
+    .setRequestConfigCallback(request -> request
+        .setConnectTimeout((int) Duration.ofSeconds(5).toMillis())
+        .setSocketTimeout((int) Duration.ofSeconds(30).toMillis())
+        .setConnectionRequestTimeout((int) Duration.ofSeconds(5).toMillis())
+    )
+    .build();
+
+RestClientTransport transport = new RestClientTransport(
+    restClient,
+    new JacksonJsonpMapper()
+);
+ElasticsearchClient client = new ElasticsearchClient(transport);
+```
+
+`createSslContextFromTrustedCa()` 由应用使用企业 CA 或集群 CA 实现。必须保留 hostname verification；禁止使用 trust-all `TrustManager` 或关闭证书校验。
+
+## 4. 发起请求并关闭
+
+```java
+try {
+    boolean available = client.ping().value();
+    if (!available) {
+        throw new IllegalStateException("Elasticsearch endpoint is unavailable");
+    }
+
+    client.search(search -> search
+        .index("products")
+        .query(query -> query
+            .term(term -> term.field("name").value("bicycle"))
+        ),
+        Product.class
+    );
+} finally {
+    // 关闭 API Client 会关闭 transport 和底层连接池。
+    client.close();
+}
+```
+
+客户端和底层连接池应在应用生命周期内复用，不要为每个请求重复创建。异步调用应使用同一 transport 创建 `ElasticsearchAsyncClient`，并对并发量、超时和回调异常设置边界。
+
+## 5. 核对依赖树
+
+Maven 消费者：
+
+```bash
+mvn dependency:tree \
+  -Dincludes=co.elastic.clients:elasticsearch-java,org.elasticsearch.client:elasticsearch-rest-client,cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl,commons-logging:commons-logging,org.springframework:spring-jcl,com.fasterxml.jackson.core
+```
+
+Gradle 消费者：
+
+```bash
+./gradlew dependencies --configuration runtimeClasspath
+```
+
+确认：
+
+- 只出现一套 `elasticsearch-java`、Low Level REST Client；
+- 当前源码构建闭包含 NES Spring JCL，**不含** `commons-logging:commons-logging`；
+- 官方 Boot 场景下不得同时出现官方 `spring-jcl` 与 NES JCL；
+- 当前官方入口仍为 `elasticsearch-java:7.17.29 -> elasticsearch-rest-client:7.17.18`；下游 BOM 覆盖版本后应重新执行安全评估。
+
+## 6. 计划中的 NES GAV
+
+已确认的未来坐标是：
+
+```text
+cn.bjca.footstone.blasticsearch.client:
+bjca-footstone-blasticsearch-java:
+7.17.29-nes.patch.1
+```
+
+该 GAV **尚未实施、安装或发布**，现在不能加入消费者配置。后续必须通过独立 OpenSpec change 完成 GAV、NES Low Level REST Client 闭环、Maven/Gradle 消费者和发布验证。
+
+## 7. 后续阅读
+
+- [用户手册](USER_MANUAL.md)
+- [组件清单](COMPONENTS.md)
+- [跨仓库兼容说明](CROSS_REPOSITORY_COMPATIBILITY.md)
+- [漏洞报告](VULNERABILITY_REPORT.md)
+- [构建与测试](TESTING.md)
+
+本维护基线不提供 Makefile 或本地 Gradle 缓存预热脚本；两者必须由后续独立 OpenSpec change 设计、批准和实施。
