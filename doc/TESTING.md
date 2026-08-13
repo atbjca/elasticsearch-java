@@ -90,19 +90,39 @@ JSON/mapper 定向单元测试：
 ./gradlew :java-client:dependencies --configuration testRuntimeClasspath
 ./gradlew :java-client:dependencyInsight \
   --configuration runtimeClasspath \
-  --dependency elasticsearch-rest-client
+  --dependency bjca-footstone-blasticsearch-rest-client
 ```
 
 生产 runtime 与 test runtime 必须分别审查。当前源码构建强制闭包事实是：
 
 ```text
 co.elastic.clients:elasticsearch-java:7.17.29
-├── org.elasticsearch.client:elasticsearch-rest-client:7.17.18
+├── cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-rest-client:7.17.29-nes.patch.1-SNAPSHOT
 │   └── （排除 commons-logging:commons-logging）
-└── cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl:5.3.39-nes.patch.1
+├── cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl:5.3.39-nes.patch.1
+├── jakarta.json:jakarta.json-api:2.0.2
+└── cn.bjca.footstone.barsson:bjca-footstone-barsson:1.0.5-nes.patch.1-SNAPSHOT
 ```
 
 Jackson/JSON-B 是可选集成；Testcontainers、JUnit 和 Commons Compress 是测试依赖；构建插件不属于生产 runtime CVE 统计。新增或升级依赖时还要记录来源仓库、最终版本、POM、Gradle metadata、校验信息和许可证，日志不得回显私服凭据。
+
+### 5.3 Rest Client 对齐专项检查
+
+```bash
+./gradlew :java-client:test --tests 'co.elastic.clients.transport.rest_client.RestClientAlignmentTest'
+./gradlew :java-client:test --tests 'co.elastic.clients.elasticsearch._helpers.bulk.LoggingBridgeTest'
+```
+
+确认 runtime 含 NES Rest Client、不含官方 `elasticsearch-rest-client`，且标准 Commons Logging 仍被排除。
+
+### 5.2 JSON-P provider（Barsson）专项检查
+
+```bash
+./gradlew :java-client:test --tests 'co.elastic.clients.json.JsonpProviderBridgeTest'
+./gradlew :java-client:dependencies --configuration runtimeClasspath
+```
+
+确认 runtime 含 `bjca-footstone-barsson`、不含官方 `parsson-1.0.5.jar`，且 `JsonProvider` SPI 唯一。
 
 ### 5.1 日志桥接专项检查
 

@@ -165,14 +165,14 @@ signing {
 }
 
 dependencies {
-    // Compile and test with the last 7.x version to make sure transition scenarios where
-    // the Java API client coexists with a 7.x HLRC work fine
-    val elasticsearchVersion = "7.17.18"
+    // Compile and test against NES Low Level REST Client 7.17.29 line.
+    // Java package 仍为 org.elasticsearch.client.*
+    val nesRestClientVersion = "7.17.29-nes.patch.1-SNAPSHOT"
     val jacksonVersion = "2.17.0"
 
-    // Apache 2.0
-    // https://www.elastic.co/guide/en/elasticsearch/client/java-rest/current/java-rest-low.html
-    api("org.elasticsearch.client", "elasticsearch-rest-client", elasticsearchVersion) {
+    // Apache 2.0；NES Rest Client（兄弟仓库 elasticsearch-7.17）
+    // 继续排除标准 Commons Logging，由 NES Spring JCL 提供 JCL API（策略 A）
+    api("cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-rest-client:$nesRestClientVersion") {
         exclude(group = "commons-logging", module = "commons-logging")
     }
 
@@ -185,12 +185,13 @@ dependencies {
 
     // EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0
     // https://github.com/eclipse-ee4j/jsonp
-    api("jakarta.json:jakarta.json-api:2.0.1")
+    // 与 NES Barsson 传递依赖对齐为 2.0.2，避免 runtime 解析出双版本
+    api("jakarta.json:jakarta.json-api:2.0.2")
 
     // Needed even if using Jackson to have an implementation of the Jsonp object model
     // EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0
-    // https://github.com/eclipse-ee4j/parsson
-    api("org.eclipse.parsson:parsson:1.0.5")
+    // NES Barsson（Parsson 1.0.5 维护制品）；Java package 仍为 org.eclipse.parsson.*
+    api("cn.bjca.footstone.barsson:bjca-footstone-barsson:1.0.5-nes.patch.1-SNAPSHOT")
 
     // EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0
     // https://github.com/eclipse-ee4j/jsonb-api
@@ -207,7 +208,7 @@ dependencies {
     // EPL-2.0 OR BSD-3-Clause
     // https://eclipse-ee4j.github.io/yasson/
     testImplementation("org.eclipse", "yasson", "2.0.4") {
-        // Exclude Glassfish as we use Parsson (basically Glassfish renamed in the Jakarta namespace).
+        // Exclude Glassfish as we use NES Barsson (Parsson derivative in the Jakarta namespace).
         exclude(group = "org.glassfish", module = "jakarta.json")
     }
 

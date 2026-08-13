@@ -15,15 +15,15 @@ TBD - created by archiving change establish-java-api-client-maintenance-baseline
 - **THEN** 文档 MUST 指向兄弟仓库维护范围，不得把它们列成本仓库发布产物
 
 ### Requirement: 跨仓库版本关系必须可追溯且经过验证
-项目 SHALL 维护 Java API Client 与 Low Level REST Client 的版本矩阵，并 MUST 如实记录当前 `7.17.29 -> 7.17.18` 关系。任何改为 NES 7.17.29 的对齐 MUST 通过独立 OpenSpec、明确审批和兼容验证后才能成为当前事实。
+项目 SHALL 维护 Java API Client 与 Low Level REST Client 的版本矩阵，并 MUST 如实记录当前交付：`elasticsearch-java:7.17.29` 默认依赖 NES `bjca-footstone-blasticsearch-rest-client:7.17.29-nes.patch.1-SNAPSHOT`。官方 `elasticsearch-rest-client:7.17.18` 仅可作为迁移对照，不得描述为当前默认事实。
 
-#### Scenario: 查看当前官方基线
+#### Scenario: 查看当前交付基线
 - **WHEN** 用户查看组件、Quick Start 或测试文档
-- **THEN** 文档 MUST 说明 `elasticsearch-java:7.17.29` 的正式 POM 当前使用 `elasticsearch-rest-client:7.17.18`
+- **THEN** 文档 MUST 说明当前默认底层客户端为 NES Rest Client 精确 GAV，并标明 SNAPSHOT/RELEASE 状态
 
-#### Scenario: 准备切换到兄弟仓库 NES 制品
-- **WHEN** NES Low Level REST Client SNAPSHOT 已实际生成
-- **THEN** 本项目 MUST 先验证 POM、metadata、Java/HTTP 兼容、依赖闭包和消费者，再更新默认依赖
+#### Scenario: 对照历史官方基线
+- **WHEN** 用户查阅迁移前关系
+- **THEN** 文档 MAY 保留 `7.17.29 -> elasticsearch-rest-client:7.17.18` 作为历史对照，但 MUST NOT 将其表述为当前默认依赖
 
 ### Requirement: NES GAV 必须与兄弟仓库形成一致产品族
 本项目未来发布 GAV MUST 使用 `cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-java:7.17.29-nes.patch.N`；开发构建 MUST 使用 `-SNAPSHOT`，正式发布 MUST 经过独立 release change。Java package MUST 保持 `co.elastic.clients.*`。
@@ -68,4 +68,26 @@ TBD - created by archiving change establish-java-api-client-maintenance-baseline
 #### Scenario: 准备正式发布 Java API Client
 - **WHEN** Java API Client RELEASE 候选依赖 NES Rest Client
 - **THEN** 依赖的 Rest Client RELEASE MUST 已存在并通过远端 POM、checksum 和消费者验证，且 RELEASE POM 不得引用内部 SNAPSHOT
+
+### Requirement: 必须记录与 Parsson/Barsson 仓库的坐标边界
+本仓库 SHALL 将 `/Volumes/LIBIAO_HY/dev/GitHub/nes/parsson-1.0.5` 视为 NES Barsson 制品来源，并 MUST 在跨仓库文档中记录官方 `org.eclipse.parsson:parsson` 与 NES `cn.bjca.footstone.barsson:bjca-footstone-barsson` 的映射、当前 SNAPSHOT/RELEASE 状态，以及不得同时混用两套 provider JAR。本 change MUST NOT 修改该外部仓库。
+
+#### Scenario: 查阅跨仓库兼容说明
+- **WHEN** 用户查看 JSON-P provider 来源
+- **THEN** 文档 MUST 指向 Barsson 仓库/坐标，并 MUST 标明所用版本是否仍为 SNAPSHOT
+
+#### Scenario: 查阅 Rest Client 对齐状态
+- **WHEN** 用户查看 Low Level REST Client 来源
+- **THEN** 文档 MUST 指向 NES Rest Client 坐标与兄弟仓库，并 MUST 标明所用版本是否仍为 SNAPSHOT
+
+### Requirement: 文档必须反映 NES Rest Client 对齐后的版本矩阵
+当本仓库完成 NES Rest Client 对齐后，跨仓库文档 SHALL 将当前底层依赖记为 NES `bjca-footstone-blasticsearch-rest-client` 精确版本，并 MUST 停止把官方 `elasticsearch-rest-client:7.17.18` 描述为当前交付事实。官方坐标仅可保留为迁移对照。
+
+#### Scenario: 查看组件或 Quick Start
+- **WHEN** 用户查阅当前依赖关系
+- **THEN** 文档 MUST 显示 NES Rest Client GAV/版本，并 MUST 标明 SNAPSHOT 或 RELEASE 状态
+
+#### Scenario: 规划本仓库 NES GAV
+- **WHEN** 后续实施 `bjca-footstone-blasticsearch-java`
+- **THEN** 文档 MUST 要求默认只依赖 NES Rest Client，不得混入官方 Rest Client
 

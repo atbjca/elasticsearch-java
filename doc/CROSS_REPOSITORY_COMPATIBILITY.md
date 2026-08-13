@@ -17,10 +17,14 @@
 
 ```text
 co.elastic.clients:elasticsearch-java:7.17.29
-├── org.elasticsearch.client:elasticsearch-rest-client:7.17.18
+├── cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-rest-client:7.17.29-nes.patch.1-SNAPSHOT
 │   └── （已排除 commons-logging:commons-logging）
-└── cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl:5.3.39-nes.patch.1
+├── cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl:5.3.39-nes.patch.1
+├── jakarta.json:jakarta.json-api:2.0.2
+└── cn.bjca.footstone.barsson:bjca-footstone-barsson:1.0.5-nes.patch.1-SNAPSHOT
 ```
+
+底层 Rest Client 已对齐到兄弟仓库 NES 制品（**SNAPSHOT**）。官方 `org.elasticsearch.client:elasticsearch-rest-client:7.17.18` 已退出强制闭包，仅作迁移对照。
 
 `elasticsearch-java` 的项目版本和 Rest Client 版本并不相同。这是正式 POM 和构建脚本的当前事实，文档不得擅自写成 7.17.29 对齐状态。
 
@@ -36,6 +40,16 @@ co.elastic.clients:elasticsearch-java:7.17.29
 4. 官方 `org.springframework:spring-jcl` 与 NES `cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl` 坐标不同但 classes 相同，官方 Spring Boot 消费者必须显式排除或替换官方制品。
 
 本日志 change **不**实施 Java API Client NES GAV、Makefile 或 Rest Client 版本对齐。
+
+## 2.2 JSON-P provider 与 Barsson 仓库
+
+默认 JSON-P provider 来源为 `/Volumes/LIBIAO_HY/dev/GitHub/nes/parsson-1.0.5` 发布的 NES Barsson：
+
+```text
+cn.bjca.footstone.barsson:bjca-footstone-barsson:1.0.5-nes.patch.1-SNAPSHOT
+```
+
+官方 `org.eclipse.parsson:parsson` 已退出本仓库强制闭包。不得与 NES Barsson 同时引入。Java package 仍为 `org.eclipse.parsson.*`。计划 RELEASE `1.0.5-nes.patch.1` 可用前须在文档中保持 SNAPSHOT 边界。本仓库不修改该外部仓库。
 
 ## 3. 已确认的未来坐标
 
@@ -141,10 +155,10 @@ RELEASE POM 不得引用内部 SNAPSHOT。依赖制品不存在、尚未验证�
 
 ## 10. 当前结论
 
-- 当前可用：官方 `co.elastic.clients:elasticsearch-java:7.17.29`。
-- 当前底层依赖：官方 Rest Client 7.17.18（局部排除标准 Commons Logging）。
+- 当前可用：官方入口 `co.elastic.clients:elasticsearch-java:7.17.29`（本仓库 NES GAV 尚未实施）。
+- 当前底层依赖：NES Rest Client `bjca-footstone-blasticsearch-rest-client:7.17.29-nes.patch.1-SNAPSHOT`（排除标准 Commons Logging）。
 - 当前日志桥接：NES Spring JCL fork `bjca-footstone-bpring-jcl:5.3.39-nes.patch.1`。
-- NES Java API Client / Rest Client 命名：已确认。
-- NES Java API Client / Rest Client RELEASE：尚未实施、尚未发布。
-- GAV、依赖对齐和 Makefile：必须使用后续独立 OpenSpec change。
-- 未来 NES Rest Client 不得重新引入标准 Commons Logging，并需与 NES Spring JCL 策略对齐。
+- 当前 JSON-P provider：NES Barsson `bjca-footstone-barsson:1.0.5-nes.patch.1-SNAPSHOT`。
+- NES Java API Client RELEASE / 本仓库 GAV 切换：尚未实施。
+- Makefile：必须使用后续独立 OpenSpec change。
+- 不得同时混用官方与 NES Rest Client；日志策略继续为 exclude commons-logging + NES JCL。

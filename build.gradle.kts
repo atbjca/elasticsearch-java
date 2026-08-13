@@ -67,6 +67,10 @@ allprojects {
                 }
                 filter {
                     includeGroup("cn.bjca.footstone.bpring")
+                    // NES Parsson/Barsson JSON-P provider
+                    includeGroup("cn.bjca.footstone.barsson")
+                    // NES Elasticsearch Low Level REST Client
+                    includeGroup("cn.bjca.footstone.blasticsearch.client")
                 }
             }
         }

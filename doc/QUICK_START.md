@@ -6,7 +6,7 @@
 
 ```text
 co.elastic.clients:elasticsearch-java:7.17.29
-└── org.elasticsearch.client:elasticsearch-rest-client:7.17.18
+└── cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-rest-client:7.17.29-nes.patch.1-SNAPSHOT
 ```
 
 运行客户端至少需要 Java 8；本仓库维护构建以 JDK 11 为基线。Java API Client 7.17.x 面向 Elasticsearch 7.17 HTTP API，连接其他服务端版本前应完成兼容测试。
@@ -48,9 +48,10 @@ Jackson 2.17.0 是当前仓库的兼容基线，但存在配置敏感的暂缓 C
 
 ```text
 cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl:5.3.39-nes.patch.1
+cn.bjca.footstone.barsson:bjca-footstone-barsson:1.0.5-nes.patch.1-SNAPSHOT
 ```
 
-这是 NES fork 的 Spring JCL（NES JCL），用于替代标准 Commons Logging，保持 backend-neutral。普通非 Spring 应用通常无需额外日志依赖，默认回退 `java.util.logging`。
+前者是 NES Spring JCL（替代标准 Commons Logging，backend-neutral，默认 JUL）。后者是 NES Barsson（Parsson 衍生 JSON-P provider，package 仍为 `org.eclipse.parsson.*`）。Barsson 当前为 SNAPSHOT，不是计划 RELEASE `1.0.5-nes.patch.1`。`jakarta.json-api` 现为 `2.0.2`。不要同时引入官方 `org.eclipse.parsson:parsson`。
 
 ## 2.1 日志路径速查
 
@@ -160,7 +161,7 @@ Maven 消费者：
 
 ```bash
 mvn dependency:tree \
-  -Dincludes=co.elastic.clients:elasticsearch-java,org.elasticsearch.client:elasticsearch-rest-client,cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl,commons-logging:commons-logging,org.springframework:spring-jcl,com.fasterxml.jackson.core
+  -Dincludes=co.elastic.clients:elasticsearch-java,cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-rest-client,cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl,cn.bjca.footstone.barsson:bjca-footstone-barsson,commons-logging:commons-logging,org.springframework:spring-jcl,org.elasticsearch.client:elasticsearch-rest-client,com.fasterxml.jackson.core
 ```
 
 Gradle 消费者：
@@ -172,9 +173,9 @@ Gradle 消费者：
 确认：
 
 - 只出现一套 `elasticsearch-java`、Low Level REST Client；
-- 当前源码构建闭包含 NES Spring JCL，**不含** `commons-logging:commons-logging`；
+- 当前源码构建闭包含 NES Rest Client 与 NES Spring JCL，**不含**官方 `elasticsearch-rest-client` 与 `commons-logging:commons-logging`；
 - 官方 Boot 场景下不得同时出现官方 `spring-jcl` 与 NES JCL；
-- 当前官方入口仍为 `elasticsearch-java:7.17.29 -> elasticsearch-rest-client:7.17.18`；下游 BOM 覆盖版本后应重新执行安全评估。
+- 当前入口仍为 `elasticsearch-java:7.17.29`，底层为 NES Rest Client `7.17.29-nes.patch.1-SNAPSHOT`（SNAPSHOT）；下游 BOM 覆盖版本后应重新执行安全评估。
 
 ## 6. 计划中的 NES GAV
 

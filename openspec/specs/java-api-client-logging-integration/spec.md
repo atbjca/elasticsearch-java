@@ -4,7 +4,7 @@
 TBD - created by archiving change replace-commons-logging-with-nes-spring-jcl. Update Purpose after archive.
 ## Requirements
 ### Requirement: 默认生产闭包必须使用 NES spring-jcl 替换标准 Commons Logging
-Java API Client SHALL 在 `elasticsearch-rest-client:7.17.18` 依赖上排除 `commons-logging:commons-logging`，并 MUST 以正式依赖引入 `cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl:5.3.39-nes.patch.1`。默认 Maven 和 Gradle runtime closure MUST NOT 包含标准 Commons Logging JAR。
+Java API Client SHALL 在默认 Low Level REST Client（当前为 NES `bjca-footstone-blasticsearch-rest-client`）依赖上排除 `commons-logging:commons-logging`，并 MUST 以正式依赖引入 `cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl:5.3.39-nes.patch.1`。默认 Maven 和 Gradle runtime closure MUST NOT 包含标准 Commons Logging JAR。
 
 #### Scenario: 解析仓库运行时依赖
 - **WHEN** 解析 `java-client` 的 `runtimeClasspath`
@@ -99,4 +99,11 @@ Java API Client MUST NOT 强制引入 Log4j Core、Logback、SLF4J provider/bind
 #### Scenario: 准备交付变更
 - **WHEN** 日志依赖替换准备完成
 - **THEN** 所有受影响文档 MUST 描述实际 GAV、backend 选择、官方/NES Spring Boot 边界、跨仓库风险和回滚方法，OpenSpec strict validation MUST 通过
+
+### Requirement: Rest Client 对齐不得破坏 NES JCL 替换门禁
+在切换到 NES Rest Client 后，日志集成能力 SHALL 继续要求：标准 Commons Logging 被排除、NES Spring JCL 为唯一 `org.apache.commons.logging.*` 提供者。即使兄弟仓库 POM 仍声明 HttpComponents 所需的 `commons-logging`，本仓库 MUST 在消费侧保持 exclusion + NES JCL，除非经独立批准变更策略。
+
+#### Scenario: 对齐后复验 LoggingBridgeTest
+- **WHEN** 完成 NES Rest Client 依赖切换
+- **THEN** 既有 JCL 契约测试 MUST 仍然通过，且 runtime MUST 不含标准 Commons Logging
 

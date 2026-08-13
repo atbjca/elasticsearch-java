@@ -2,7 +2,7 @@
 
 ## 1. 维护范围
 
-本仓库维护强类型 Java API Client、JSON mapper adapter、transport adapter 和生成的 Elasticsearch API 模型。当前发布入口是 `co.elastic.clients:elasticsearch-java:7.17.29`，正式 POM 依赖 `org.elasticsearch.client:elasticsearch-rest-client:7.17.18`。
+本仓库维护强类型 Java API Client、JSON mapper adapter、transport adapter 和生成的 Elasticsearch API 模型。当前发布入口是 `co.elastic.clients:elasticsearch-java:7.17.29`，正式 POM 依赖 NES Low Level REST Client `cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-rest-client:7.17.29-nes.patch.1-SNAPSHOT`（SNAPSHOT）。
 
 ```text
 elasticsearch-java-7.17
@@ -30,7 +30,7 @@ Java API Client 和 HLRC 可以在迁移期共享 Low Level REST Client，但必
 ## 3. 版本与兼容性
 
 - 主制品版本：7.17.29。
-- 正式底层 Rest Client：7.17.18。
+- 正式底层 Rest Client：NES `bjca-footstone-blasticsearch-rest-client:7.17.29-nes.patch.1-SNAPSHOT`（官方 7.17.18 已退出强制闭包）。
 - 源码和目标字节码：Java 8。
 - 标准维护构建：JDK 11；JDK 17 作为补充验证。
 - 服务端：优先与 Elasticsearch 7.17.x 配套，跨 minor/major 组合必须进行代表性 API 和错误响应测试。
@@ -149,7 +149,7 @@ Java API Client 和 HLRC 可以在迁移期共享 Low Level REST Client，但必
 | JSON mapping error | 实际 response、目标类型、mapper 版本、模块和自定义注解 |
 | `NoSuchMethodError` / `ClassNotFoundException` | 最终依赖树、BOM 覆盖、重复 Jackson/Rest Client/JCL JAR |
 | Bulk 部分失败 | 逐项检查 status/error，区分 429、权限、mapping 和数据错误 |
-| 版本兼容异常 | 当前应为 Java API Client 7.17.29 和 Rest Client 7.17.18，核对服务端版本 |
+| 版本兼容异常 | 当前应为 Java API Client 7.17.29 与 NES Rest Client 7.17.29-nes.patch.1-SNAPSHOT，核对服务端版本 |
 | JCL / 日志实现混乱 | 是否同时存在官方 `spring-jcl`、NES JCL、标准 Commons Logging；`Log.class` 是否唯一 |
 
 问题报告应包含脱敏后的错误栈、客户端/服务端版本、JDK、mapper、最终依赖树和最小复现，不包含 endpoint 凭据、Authorization header 或业务敏感数据。
@@ -199,6 +199,16 @@ Maven 修正示例：对引入官方 `spring-jcl` 的依赖做 exclusion，或�
 ### 13.4 供应链注意
 
 当前批准的 JAR SHA-256 为 `2e1ff003c76d9cf618b2e5eef4df800b972a5d0d92ba6fa4347171b0b4e2321b`。该 RELEASE 曾被覆盖；checksum 变化时停止使用并重新审批。细节见 [COMPONENTS.md](COMPONENTS.md) 与 [IMPACT_ANALYSIS.md](IMPACT_ANALYSIS.md)。
+
+### 13.5 JSON-P provider（NES Barsson）
+
+默认 provider 坐标：
+
+```text
+cn.bjca.footstone.barsson:bjca-footstone-barsson:1.0.5-nes.patch.1-SNAPSHOT
+```
+
+来源仓库：`/Volumes/LIBIAO_HY/dev/GitHub/nes/parsson-1.0.5`。Java package 仍为 `org.eclipse.parsson.*`；`jakarta.json-api` 为 `2.0.2`。不要与官方 `org.eclipse.parsson:parsson` 混用。当前为 SNAPSHOT，生产切换到 RELEASE 前须复核私服制品与 checksum。
 
 ## 14. 相关文档
 

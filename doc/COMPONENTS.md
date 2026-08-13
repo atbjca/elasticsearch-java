@@ -22,17 +22,18 @@
 
 ```text
 co.elastic.clients:elasticsearch-java:7.17.29
-├── org.elasticsearch.client:elasticsearch-rest-client:7.17.18
+├── cn.bjca.footstone.blasticsearch.client:bjca-footstone-blasticsearch-rest-client:7.17.29-nes.patch.1-SNAPSHOT
 │   ├── org.apache.httpcomponents:httpclient:4.5.14
 │   ├── org.apache.httpcomponents:httpcore:4.4.12
 │   ├── org.apache.httpcomponents:httpasyncclient:4.1.4
 │   ├── org.apache.httpcomponents:httpcore-nio:4.4.12
-│   └── commons-codec:commons-codec:1.15
-│       （本仓库在 Rest Client 依赖上排除 commons-logging:commons-logging）
+│   ├── commons-codec:commons-codec:1.15
+│   └── org.slf4j:slf4j-api:1.7.36
+│       （本仓库排除 commons-logging:commons-logging）
 ├── cn.bjca.footstone.bpring:bjca-footstone-bpring-jcl:5.3.39-nes.patch.1
 ├── com.google.code.findbugs:jsr305:3.0.2
-├── jakarta.json:jakarta.json-api:2.0.1
-└── org.eclipse.parsson:parsson:1.0.5
+├── jakarta.json:jakarta.json-api:2.0.2
+└── cn.bjca.footstone.barsson:bjca-footstone-barsson:1.0.5-nes.patch.1-SNAPSHOT
 
 消费者可选 mapper
 ├── com.fasterxml.jackson.core:jackson-core:2.17.0
@@ -50,15 +51,16 @@ Low Level REST Client POM 对六个 HttpComponents/Commons 依赖显式排除了
 | 组件 | 版本 | 角色 | 许可证 | 维护判定 |
 |---|---:|---|---|---|
 | Elasticsearch Java API Client | 7.17.29 | 类型化 API、JSON、transport | Apache-2.0 | 本仓库核心 |
-| Elasticsearch Low Level REST Client | 7.17.18 | Apache async HTTP 传输 | Apache-2.0 | 当前依赖；未来由兄弟仓库提供 NES 7.17.29 |
+| Elasticsearch Low Level REST Client（NES） | 7.17.29-nes.patch.1-SNAPSHOT | Apache async HTTP 传输 | Apache-2.0 | 兄弟仓库制品；**SNAPSHOT**；Java package 仍为 `org.elasticsearch.client.*` |
 | Apache HttpClient | 4.5.14 | HTTP client API/认证/TLS | Apache-2.0 | 传递评估 |
 | Apache HttpCore | 4.4.12 | HTTP 协议基础 | Apache-2.0 | 传递评估 |
 | Apache HttpAsyncClient | 4.1.4 | NIO 异步 HTTP | Apache-2.0 | 传递评估 |
 | Apache HttpCore NIO | 4.4.12 | NIO reactor | Apache-2.0 | 传递评估 |
 | Commons Codec | 1.15 | 编码、摘要、认证辅助 | Apache-2.0 | 传递评估 |
+| SLF4J API | 1.7.36 | NES Rest Client 自有日志 API | MIT | 仅 API；不携带 provider |
 | NES Spring JCL（NES JCL） | 5.3.39-nes.patch.1 | JCL API / Spring `LogAdapter`；backend-neutral | Apache-2.0 | NES fork 制品；替代标准 Commons Logging |
-| JSON-P API | 2.0.1 | JSON 标准 API | EPL-2.0 / GPL-2.0 Classpath Exception | 公共 API |
-| Parsson | 1.0.5 | 默认 JSON-P provider | EPL-2.0 / GPL-2.0 Classpath Exception | 默认 JSON 运行时 |
+| JSON-P API | 2.0.2 | JSON 标准 API | EPL-2.0 / GPL-2.0 Classpath Exception | 公共 API；与 Barsson 对齐 |
+| NES Barsson（Parsson 衍生） | 1.0.5-nes.patch.1-SNAPSHOT | 默认 JSON-P provider（`org.eclipse.parsson.*`） | EPL-2.0 OR GPL-2.0 + Classpath Exception | 来自 parsson-1.0.5 仓库；**SNAPSHOT** |
 | jsr305 | 3.0.2 | Nullable 等注解 | Apache-2.0 | 公共 API/运行时可见 |
 
 ## 4. 可选集成
@@ -116,8 +118,8 @@ Elasticsearch 服务端
 
 - `config/version.txt`
 - `java-client/build.gradle.kts`
-- Maven repository 中 `elasticsearch-java:7.17.29` 正式 POM
-- Maven repository 中 `elasticsearch-rest-client:7.17.18` 正式 POM
+- 私服/本地 Maven 中 NES `bjca-footstone-blasticsearch-rest-client:7.17.29-nes.patch.1-SNAPSHOT`
+- 兄弟仓库 `/Volumes/LIBIAO_HY/dev/GitHub/nes/elasticsearch-7.17` 文档（只读对照）
 - `CONTRIBUTING.md` 的生成代码和 JDK 说明
 - `.github/workflows/checkstyle.yml` 的 JDK 11 CI 配置
 
@@ -134,8 +136,8 @@ Elasticsearch 服务端
 | 历史同版本缓存 SHA-256 | `c87ffde323b2d5a0da5bdb015c36a5895d513f84553a317e489756ec52219682`（class CRC 相同，ZIP 时间戳不同） |
 | 维护状态 | 用户已批准接受当前远端制品；可变 RELEASE 覆盖仍是供应链剩余风险 |
 
-默认闭包不得再出现 `commons-logging:commons-logging`。官方 `org.springframework:spring-jcl` 也不属于本仓库强制闭包。
+默认闭包不得再出现 `commons-logging:commons-logging` 与官方 `elasticsearch-rest-client`。官方 `org.springframework:spring-jcl` 也不属于本仓库强制闭包。默认 JSON-P provider 不得再出现官方 `org.eclipse.parsson:parsson`。NES Rest Client 与 Barsson 当前均为 SNAPSHOT，计划 RELEASE 可用后应改钉。
 
 ## 10. 变更边界
 
-本清单反映已批准的日志桥接依赖替换，但不代表已实施 NES Java API Client 坐标、升级 Rest Client 到 7.17.29，或把 GAV 重命名当作漏洞修复。Makefile、GAV 与兄弟 Rest Client 对齐必须通过后续独立 OpenSpec change。
+本清单反映日志桥接、Barsson JSON-P 与 NES Rest Client 对齐，但不代表已实施本仓库 NES Java API Client 坐标或 Makefile。上述工作必须通过后续独立 OpenSpec change。
